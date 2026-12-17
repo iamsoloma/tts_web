@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "oxc", "import", "promise"],
+  "env": { "browser": true, "es2022": true },
+  "categories": { "correctness": "error", "suspicious": "warn" },
+  "rules": {
+    "no-console": "off",
+    "import/no-unassigned-import": "off",
+    "no-unused-vars": [
+      "warn",
+      {
+        "varsIgnorePattern": "^_",
+        "argsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_",
+        "destructuredArrayIgnorePattern": "^_"
+      }
+    ],
+    "no-debugger": "warn",
+    "no-var": "error",
+    "prefer-const": "warn",
+    "no-shadow": "off",
+    "no-await-in-loop": "warn",
+    "no-eval": "error",
+    "no-implied-eval": "error",
+    "no-new-func": "error",
+    "curly": "error",
+    "no-param-reassign": "warn",
+
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/jsx-key": "error",
+    "react/no-array-index-key": "error",
+    "react/only-export-components": "off",
+    "react/react-in-jsx-scope": "off",
+    "react/no-danger": "warn",
+    "react/jsx-no-target-blank": "error",
+
+    "import/no-cycle": "error",
+    "import/no-duplicates": "warn",
+    "import/first": "warn",
+    "import/no-self-import": "error",
+
+    "promise/catch-or-return": "off",
+    "promise/always-return": "off",
+    "promise/no-return-wrap": "warn",
+    "promise/param-names": "warn",
+    "promise/no-nesting": "warn",
+    "stylistic/padding-line-between-statements": [
+      "error",
+      { "blankLine": "always", "prev": "*", "next": "block-like" },
+      { "blankLine": "always", "prev": "block-like", "next": "*" }
+    ]
+  },
+  "ignorePatterns": ["dist", "build", "node_modules"],
+  "jsPlugins": [{ "name": "stylistic", "specifier": "@stylistic/eslint-plugin" }]
+}

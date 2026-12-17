@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: soloma
+      POSTGRES_PASSWORD: qwerty
+      POSTGRES_DB: app_web
+    ports:
+      - "5432:5432"
+    volumes:
+      - tts_web_db:/var/lib/postgresql
+  
+  postgrest:
+    image: postgrest/postgrest:v16.8
+    ports:
+      - "3000:3000"
+    environment:
+      PGRST_SERVER_HOST: 0.0.0.0 # necessary for `postgrest --ready` flag to work
+      PGRST_SERVER_PORT: 3000
+
+      PGRST_DB_URI: postgres://soloma:qwerty@db:5432/app_web
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_SCHEMAS: public
+      PGRST_JWT_SECRET: "e4702cc6-0833-4b0a-9916-b243eb64a70a"
+      PGRST_OPENAPI_MODE: ignore-privileges
+      PGRST_OPENAPI_SECURITY_ACTIVE: "true"
+      PGRST_OPENAPI_SERVER_PROXY_URI: http://127.0.0.1:3000
+    depends_on:
+      - db
+  
+  swagger:
+    image: swaggerapi/swagger-ui:v5.36.0
+    ports:
+      - "8080:8080"
+    expose:
+      - "8080"
+    environment:
+      API_URL: http://localhost:3000/
+    depends_on:
+      - postgrest
+
+
+volumes:
+  tts_web_db:

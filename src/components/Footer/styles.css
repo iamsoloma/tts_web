@@ -1,0 +1,11 @@
+.footer-container {
+  padding: 10px 100px;
+}
+
+.footer-container h5 {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  align-self: center;
+  font-weight: lighter;
+}

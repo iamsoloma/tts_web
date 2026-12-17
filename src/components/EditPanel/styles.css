@@ -1,0 +1,17 @@
+.edit-title {
+  align-self: center;
+}
+
+.edit-section .edit-buttons-section,
+.modal .edit-buttons-section {
+  display: flex;
+  justify-content: end;
+  margin-top: 15px;
+  gap: 20px;
+}
+
+.save-error {
+  margin: 10px 0 0;
+  color: #dc3545;
+  font-size: 14px;
+}

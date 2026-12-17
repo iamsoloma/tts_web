@@ -1,0 +1,32 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.71);
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h3 {
+  margin: 0;
+}
+
+.modal-close {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  cursor: pointer;
+}
