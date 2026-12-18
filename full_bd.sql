@@ -139,11 +139,67 @@ grant execute on function public.me() to anon, app_user, app_admin;
 
 
 -- !!! 6 Создание своих таблиц по проекту
+		CREATE TABLE IF NOT EXISTS public.voices (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			original_filename TEXT NOT NULL,
+			audio_object_key TEXT NOT NULL UNIQUE,
+			transcript TEXT NOT NULL,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+		);
+
+		CREATE TABLE IF NOT EXISTS public.generation_requests (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			voice_id UUID NOT NULL REFERENCES public.voices(id),
+			text TEXT NOT NULL,
+			reference_text TEXT NOT NULL,
+			status TEXT NOT NULL CHECK (status IN ('processing', 'completed', 'failed')),
+			created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			finished_at TIMESTAMPTZ
+		);
+
+		CREATE TABLE IF NOT EXISTS public.generations (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			request_id UUID NOT NULL REFERENCES public.generation_requests(id) ON DELETE CASCADE,
+			model_id TEXT NOT NULL,
+			model_name TEXT NOT NULL,
+			status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'completed', 'failed')),
+			inference_call_id TEXT,
+			audio_object_key TEXT UNIQUE,
+			inference_seconds DOUBLE PRECISION,
+			audio_duration_seconds DOUBLE PRECISION,
+			gpu_model TEXT,
+			gpu_peak_memory_allocated_bytes BIGINT,
+			gpu_peak_memory_reserved_bytes BIGINT,
+			error TEXT,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			finished_at TIMESTAMPTZ,
+			UNIQUE (request_id, model_id),
+			UNIQUE (request_id, id)
+		);
+
+		CREATE TABLE IF NOT EXISTS public.generation_ranks (
+			request_id UUID NOT NULL,
+			generation_id UUID NOT NULL,
+			rank SMALLINT NOT NULL CHECK (rank BETWEEN 1 AND 5),
+			created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			PRIMARY KEY (request_id, generation_id),
+			UNIQUE (request_id, rank),
+			FOREIGN KEY (request_id, generation_id)
+				REFERENCES public.generations(request_id, id) ON DELETE CASCADE
+		);
+
+		--CREATE INDEX IF NOT EXISTS public.generations_request_id_idx ON public.generations(request_id);
+		--CREATE INDEX IF NOT EXISTS public.generations_status_idx ON public.generations(status);
+
+    --ALTER TABLE public.generation_ranks DROP CONSTRAINT IF EXISTS generation_ranks_rank_check
+    --ALTER TABLE public.generation_ranks ADD CONSTRAINT generation_ranks_rank_check CHECK (rank BETWEEN 1 AND 5)
 
 -- !!! Выдача грантов на табилцы
-grant select, insert, update, delete on ОСН_ТАБЛИЦА to app_user, app_admin;
+-- Пользователи не могут удалять и редакитровать записи в таблицах, только читать и добавлять новые записи
+grant select, insert on public.voices, public.generation_requests, public.generations, public.generation_ranks to app_user, app_admin;
 grant usage, select on all sequences in schema public to app_user, app_admin;
 -- Для пользователя справочники только на чтение
-grant select on ДОП_ТАБЛИЦА1, ДОП_ТАБЛИЦА2 to app_user; 
+--grant select on public.DОП_ТАБЛИЦА1, public.DОП_ТАБЛИЦА2 to app_user; 
 -- Для администратора справочники с полным доступом
-grant select, insert, update, delete on ДОП_ТАБЛИЦА1, ДОП_ТАБЛИЦА2 to app_admin;
+grant select, insert, update, delete on public.voices, public.generation_requests, public.generations, public.generation_ranks to app_admin;
