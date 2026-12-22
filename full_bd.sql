@@ -138,6 +138,63 @@ revoke all on function public.me() from public;
 grant execute on function public.me() to anon, app_user, app_admin;
 
 
+/*
+--Таблицы из примера
+create table if not exists public.groups (
+  id serial primary key,
+  name varchar(64) unique not null
+);
+
+comment on table public.groups is 'Справочник групп';
+comment on column public.groups.name is 'Наименование';
+
+insert into public.groups(name) values 
+ ('ЕТ-202'), ('ЕТ-203'), ('ЕТ-210'), ('ЕТ-212');
+commit;
+
+create table if not exists public.hobbies (
+  id serial primary key,
+  name varchar(64) unique not null
+);
+
+comment on table public.hobbies is 'Справочник увлечений';
+comment on column public.hobbies.name is 'Наименование';
+
+insert into public.hobbies(name) values 
+ ('Тестирование'), ('Фронтенд'), ('Анатитика'), ('Бэкенд'), ('Фуллстек');
+commit;
+
+create table if not exists public.students (
+  id              serial primary key,
+  group_id        integer not null references public.groups(id),
+  hobby_id        integer references public.hobbies(id),
+  full_name       varchar(128) not null,
+  birth_date      date not null,
+  coursework      varchar(128) not null,
+  check (birth_date >= to_date('1990-01-01', 'YYYY-MM-DD'))
+);
+comment on table public.students is 'Студенты';
+
+create index on public.students(group_id);
+create index on public.students(hobby_id);
+create unique index students_full_name_birth_date_uidx
+  on public.students(upper(full_name), birth_date);
+
+comment on column public.students.group_id is 'Группа';
+comment on column public.students.hobby_id is 'Увлечение';
+comment on column public.students.full_name is 'ФИО';
+comment on column public.students.birth_date is 'Дата рождения';
+comment on column public.students.coursework is 'Работа по курсу';
+
+grant select, insert, update, delete on public.students to app_user, app_admin;
+grant usage, select on all sequences in schema public to app_user, app_admin;
+-- Для пользователя справочники только на чтение
+grant select on public.groups, public.hobbies to app_user; 
+-- Для администратора справочники с полным доступом
+grant select, insert, update, delete on public.groups, public.hobbies to app_admin;
+
+*/
+
 -- !!! 6 Создание своих таблиц по проекту
 		CREATE TABLE IF NOT EXISTS public.voices (
 			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
