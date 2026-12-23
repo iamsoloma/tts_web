@@ -2,85 +2,77 @@ import "../../components/EditPanel/styles.css";
 import "../../components/SelectTable/styles.css";
 import "./styles.css";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import Button from "../../components/Button/Button.jsx";
 import Card from "../../components/Card/Card.jsx";
-import Modal from "../../components/Modal/Modal.jsx";
 import PageLayout from "../../components/PageLayout/PageLayout.jsx";
-import StudentForm from "../../components/StudentForm/StudentForm.jsx";
-import { addStudent, getStudents, validateStudentData } from "../../utils/api/students.js";
-import { getAge } from "../../utils/date.js";
-import EditStudent from "./EditStudent.jsx";
-import StudentFilters from "./StudentFilters.jsx";
+import { getGenerationRequests } from "../../utils/api/generationRequests.js";
+import { getGenerationsForRequests } from "../../utils/api/generations.js";
+import CreateGenerationRequest from "./CreateGenerationRequest.jsx";
+import GenerationRequestRow from "./GenerationRequestRow.jsx";
 
 const pageSizes = [10, 20, 50];
 
-// МЕНЯЕМ !
 const columns = [
-  { key: "full_name", title: "Имя" },
-  { key: "birth_date", title: "Дата рождения" },
-  { key: "age", title: "Возраст" },
-  { key: "groups(name)", title: "Группа" },
-  { key: "hobbies(name)", title: "Увлечение" },
-  { key: "coursework", title: "Наименование дипломной работы" },
+  { key: "voice_id", title: "Голос" },
+  { key: "text", title: "Текст" },
+  { key: "reference_text", title: "Эталонный текст" },
+  { key: "status", title: "Статус" },
+  { key: "created_at", title: "Создан" },
+  { key: "finished_at", title: "Завершён" },
 ];
 
 const IndexPage = () => {
   const [page, setPage] = useState(1);
   const [amount, setAmount] = useState(pageSizes[0]);
   const [sort, setSort] = useState({ field: "id", direction: "asc" });
-  const [filters, setFilters] = useState({});
-  const [studentList, setStudentList] = useState({ items: [], total: 0 });
-  const [currentStudentId, setCurrentStudentId] = useState(null);
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [newStudent, setNewStudent] = useState({});
-  const [addErrors, setAddErrors] = useState({});
-  const [addError, setAddError] = useState("");
-
-  const openAddDialog = () => {
-    setNewStudent({});
-    setAddErrors({});
-    setAddError("");
-    setIsAddOpen(true);
-  };
-
-  const closeAddDialog = () => setIsAddOpen(false);
-
-  const changeNewStudent = (key, value) => {
-    setNewStudent((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const saveNewStudent = () => {
-    const validation = validateStudentData(newStudent);
-
-    if (Object.keys(validation).length) {
-      setAddErrors(validation);
-      return;
-    }
-
-    setAddErrors({});
-    setAddError("");
-    addStudent(newStudent)
-      .then(() => {
-        closeAddDialog();
-        updateStudentList();
-      })
-      .catch((e) => setAddError(e.message));
-  };
-
-  const updateStudentList = useCallback(() => {
-    getStudents({ page, amount, sort, filters }).then((data) => {
-      setStudentList(data);
-      setCurrentStudentId((prev) => (data.items.some((s) => s.id === prev) ? prev : (data.items[0]?.id ?? null)));
-    });
-  }, [page, amount, sort, filters]);
+  const [loadedResult, setLoadedResult] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const queryKey = [page, amount, sort.field, sort.direction, refreshKey].join(":");
 
   useEffect(() => {
-    void updateStudentList();
-  }, [updateStudentList]);
+    let active = true;
 
-  const pages = Math.max(1, Math.ceil(studentList.total / amount));
+    const loadRequestsAndGenerations = async () => {
+      try {
+        const data = await getGenerationRequests({ page, amount, sort });
+
+        if (!active) {
+          return;
+        }
+
+        const generations = await getGenerationsForRequests(data.items.map((request) => request.id));
+
+        if (active) {
+          const generationsByRequest = generations.reduce((byRequest, generation) => {
+            (byRequest[generation.request_id] ??= []).push(generation);
+            return byRequest;
+          }, {});
+          setLoadedResult({ key: queryKey, requestList: data, generationsByRequest });
+        }
+      } catch (error) {
+        if (active) {
+          setLoadError({ key: queryKey, message: error instanceof Error ? error.message : String(error) });
+        }
+      }
+    };
+
+    void loadRequestsAndGenerations();
+
+    return () => {
+      active = false;
+    };
+  }, [page, amount, sort, queryKey]);
+
+  const currentResult = loadedResult?.key === queryKey ? loadedResult : null;
+  const currentError = loadError?.key === queryKey ? loadError.message : "";
+  const isLoading = !currentResult && !currentError;
+  const requestList = currentResult?.requestList ?? { items: [], total: 0 };
+  const generationsByRequest = currentResult?.generationsByRequest ?? {};
+  const pages = Math.max(1, Math.ceil(requestList.total / amount));
   const pageNumbers = Array.from({ length: pages }, (_, i) => i + 1);
 
   const toggleSort = (field) => {
@@ -90,21 +82,16 @@ const IndexPage = () => {
 
   return (
     <>
-      <PageLayout title="Список студентов группы">
+      <PageLayout title="Озвучка текста">
         <div className="main-table">
           <Card>
             <div className="table-title">
-              <h3>Список студентов курса</h3>
-              <Button type="secondary" onClick={openAddDialog}>
-                +
+              <h3>Список ваших генераций</h3>
+              <Button type="success" onClick={() => setIsCreateOpen(true)}>
+                Создать генерацию
               </Button>
             </div>
-            <StudentFilters
-              onApply={(newFilters) => {
-                setFilters(newFilters);
-                setPage(1);
-              }}
-            />
+            {currentError && <p className="load-error">{currentError}</p>}
             <table className="item-table">
               <thead>
                 <tr>
@@ -116,19 +103,14 @@ const IndexPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {studentList.items.map((st) => (
-                  <tr
-                    key={st.id}
-                    onClick={() => setCurrentStudentId(st.id)}
-                    className={st.id === currentStudentId ? "selected" : ""}
-                  >
-                    <td>{st.full_name}</td>
-                    <td>{st.birth_date}</td>
-                    <td>{getAge(st.birth_date)}</td>
-                    <td>{st.groups.name}</td>
-                    <td>{st.hobbies.name}</td>
-                    <td>{st.coursework}</td>
-                  </tr>
+                {requestList.items.map((request) => (
+                  <GenerationRequestRow
+                    key={request.id}
+                    request={request}
+                    generations={generationsByRequest[request.id] ?? []}
+                    requestColumns={columns}
+                    isLoading={isLoading}
+                  />
                 ))}
               </tbody>
             </table>
@@ -160,21 +142,16 @@ const IndexPage = () => {
             </div>
           </Card>
         </div>
-        <EditStudent studentId={currentStudentId} onUpdate={updateStudentList} />
       </PageLayout>
-      {isAddOpen && (
-        <Modal title="Новый студент" onClose={closeAddDialog}>
-          <StudentForm student={newStudent} errors={addErrors} onChange={changeNewStudent} />
-          {addError && <p className="save-error">{addError}</p>}
-          <div className="edit-buttons-section">
-            <Button type="secondary" onClick={closeAddDialog}>
-              Отмена
-            </Button>
-            <Button type="success" onClick={saveNewStudent}>
-              Сохранить
-            </Button>
-          </div>
-        </Modal>
+      {isCreateOpen && (
+        <CreateGenerationRequest
+          onClose={() => setIsCreateOpen(false)}
+          onCreated={() => {
+            setPage(1);
+            setSort({ field: "id", direction: "desc" });
+            setRefreshKey((prev) => prev + 1);
+          }}
+        />
       )}
     </>
   );

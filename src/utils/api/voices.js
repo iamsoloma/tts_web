@@ -1,7 +1,7 @@
-import { apiAddress, getToken } from "./api.js";
+import { apiAddress, getClaims, getCurrentLogin, getToken } from "./api.js";
 
 const voicesRoute = apiAddress + "/voices";
-const voiceFields = "id,original_filename,audio_object_key,transcript,created_at";
+const voiceFields = "id,owner_login,original_filename,audio_object_key,transcript,created_at";
 
 export const getVoices = async ({
   page = 1,
@@ -19,6 +19,10 @@ export const getVoices = async ({
     limit: amount,
     offset: (page - 1) * amount,
   });
+
+  if (!getClaims()?.isAdmin) {
+    params.set("owner_login", `eq.${getCurrentLogin()}`);
+  }
 
   if (filters.created_at) {
     params.set("created_at", `gte.${filters.created_at}`);
@@ -40,6 +44,10 @@ export const getVoices = async ({
 export const getVoice = async (id) => {
   const params = new URLSearchParams({ id: `eq.${id}`, select: voiceFields });
 
+  if (!getClaims()?.isAdmin) {
+    params.set("owner_login", `eq.${getCurrentLogin()}`);
+  }
+
   const res = await fetch(`${voicesRoute}?${params}`, { headers: { Authorization: `Bearer ${getToken()}` } });
 
   if (!res.ok) {
@@ -52,7 +60,13 @@ export const getVoice = async (id) => {
 };
 
 export const deleteVoice = async (id) => {
-  const res = await fetch(`${voicesRoute}?id=eq.${id}`, {
+  const params = new URLSearchParams({ id: `eq.${id}` });
+
+  if (!getClaims()?.isAdmin) {
+    params.set("owner_login", `eq.${getCurrentLogin()}`);
+  }
+
+  const res = await fetch(`${voicesRoute}?${params}`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${getToken()}` },
   });
@@ -71,19 +85,43 @@ const voicePayload = ({ original_filename, audio_object_key, transcript, created
 });
 
 export const addVoice = async (voice) => {
+  const ownerLogin = getCurrentLogin();
+
+  if (!ownerLogin) {
+    throw new Error("Не удалось определить пользователя");
+  }
+
   const res = await fetch(voicesRoute, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
-    body: JSON.stringify(voicePayload(voice)),
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+      Prefer: "return=representation",
+    },
+    body: JSON.stringify({ ...voicePayload(voice), owner_login: ownerLogin }),
   });
 
   if (!res.ok) {
     throw new Error(await res.text());
   }
+
+  const [createdVoice] = await res.json();
+
+  if (!createdVoice) {
+    throw new Error("Сервер не вернул созданный голос");
+  }
+
+  return createdVoice;
 };
 
 export const updateVoice = async (id, voice) => {
-  const res = await fetch(`${voicesRoute}?id=eq.${id}`, {
+  const params = new URLSearchParams({ id: `eq.${id}` });
+
+  if (!getClaims()?.isAdmin) {
+    params.set("owner_login", `eq.${getCurrentLogin()}`);
+  }
+
+  const res = await fetch(`${voicesRoute}?${params}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
     body: JSON.stringify(voicePayload(voice)),

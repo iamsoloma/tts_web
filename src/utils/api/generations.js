@@ -42,6 +42,52 @@ export const getGenerations = async ({
   return { items: await res.json(), total };
 };
 
+export const getGenerationsForRequests = async (requestIds) => {
+  if (!requestIds.length) {
+    return [];
+  }
+
+  const amount = 1000;
+  const params = new URLSearchParams({
+    select: generationFields,
+    request_id: `in.(${requestIds.join(",")})`,
+    order: "request_id.asc,created_at.asc,id.asc",
+    limit: amount,
+  });
+  const generations = [];
+
+  const fetchBatch = async (offset) => {
+    params.set("offset", offset);
+    const res = await fetch(`${generationsRoute}?${params}`, {
+      headers: { Authorization: `Bearer ${getToken()}`, Prefer: "count=exact" },
+    });
+
+    if (!res.ok) {
+      throw new Error(await res.text());
+    }
+
+    const batch = await res.json();
+    generations.push(...batch);
+    const total = Number(res.headers.get("Content-Range")?.split("/")[1]);
+
+    if (!Number.isFinite(total)) {
+      throw new Error("Не удалось определить общее количество генераций");
+    }
+
+    if (offset + batch.length >= total) {
+      return generations;
+    }
+
+    if (!batch.length) {
+      throw new Error("Не удалось загрузить все генерации");
+    }
+
+    return fetchBatch(offset + batch.length);
+  };
+
+  return fetchBatch(0);
+};
+
 export const getGeneration = async (id) => {
   const params = new URLSearchParams({ id: `eq.${id}`, select: generationFields });
 

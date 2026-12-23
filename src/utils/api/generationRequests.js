@@ -1,7 +1,7 @@
-import { apiAddress, getToken } from "./api.js";
+import { apiAddress, getClaims, getCurrentLogin, getToken } from "./api.js";
 
 const generationRequestsRoute = apiAddress + "/generation_requests";
-const generationRequestFields = "id,voice_id,text,reference_text,status,created_at,updated_at,finished_at";
+const generationRequestFields = "id,voice_id,owner_login,text,reference_text,status,created_at,updated_at,finished_at";
 
 export const getGenerationRequests = async ({
   page = 1,
@@ -15,6 +15,10 @@ export const getGenerationRequests = async ({
     limit: amount,
     offset: (page - 1) * amount,
   });
+
+  if (!getClaims()?.isAdmin) {
+    params.set("owner_login", `eq.${getCurrentLogin()}`);
+  }
 
   if (filters.voice_id) {
     params.set("voice_id", `eq.${filters.voice_id}`);
@@ -40,6 +44,10 @@ export const getGenerationRequests = async ({
 export const getGenerationRequest = async (id) => {
   const params = new URLSearchParams({ id: `eq.${id}`, select: generationRequestFields });
 
+  if (!getClaims()?.isAdmin) {
+    params.set("owner_login", `eq.${getCurrentLogin()}`);
+  }
+
   const res = await fetch(`${generationRequestsRoute}?${params}`, {
     headers: { Authorization: `Bearer ${getToken()}` },
   });
@@ -54,7 +62,13 @@ export const getGenerationRequest = async (id) => {
 };
 
 export const deleteGenerationRequest = async (id) => {
-  const res = await fetch(`${generationRequestsRoute}?id=eq.${id}`, {
+  const params = new URLSearchParams({ id: `eq.${id}` });
+
+  if (!getClaims()?.isAdmin) {
+    params.set("owner_login", `eq.${getCurrentLogin()}`);
+  }
+
+  const res = await fetch(`${generationRequestsRoute}?${params}`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${getToken()}` },
   });
@@ -74,10 +88,16 @@ const generationRequestPayload = ({ voice_id, text, reference_text, status, upda
 });
 
 export const addGenerationRequest = async (generationRequest) => {
+  const ownerLogin = getCurrentLogin();
+
+  if (!ownerLogin) {
+    throw new Error("Не удалось определить пользователя");
+  }
+
   const res = await fetch(generationRequestsRoute, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
-    body: JSON.stringify(generationRequestPayload(generationRequest)),
+    body: JSON.stringify({ ...generationRequestPayload(generationRequest), owner_login: ownerLogin }),
   });
 
   if (!res.ok) {
@@ -86,7 +106,13 @@ export const addGenerationRequest = async (generationRequest) => {
 };
 
 export const updateGenerationRequest = async (id, generationRequest) => {
-  const res = await fetch(`${generationRequestsRoute}?id=eq.${id}`, {
+  const params = new URLSearchParams({ id: `eq.${id}` });
+
+  if (!getClaims()?.isAdmin) {
+    params.set("owner_login", `eq.${getCurrentLogin()}`);
+  }
+
+  const res = await fetch(`${generationRequestsRoute}?${params}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
     body: JSON.stringify(generationRequestPayload(generationRequest)),

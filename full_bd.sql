@@ -208,6 +208,7 @@ commit;
 
 CREATE TABLE IF NOT EXISTS public.voices (
 	id serial PRIMARY KEY,
+  owner_login TEXT NOT NULL REFERENCES auth.users(login) ON DELETE CASCADE,
 	original_filename TEXT NOT NULL,
 	audio_object_key TEXT NOT NULL UNIQUE,
 	transcript TEXT NOT NULL,
@@ -217,6 +218,7 @@ CREATE TABLE IF NOT EXISTS public.voices (
 CREATE TABLE IF NOT EXISTS public.generation_requests (
 	id serial PRIMARY KEY,
 	voice_id serial NOT NULL REFERENCES public.voices(id),
+  owner_login TEXT NOT NULL REFERENCES auth.users(login) ON DELETE CASCADE,
 	text TEXT NOT NULL,
 	reference_text TEXT NOT NULL,
 	status TEXT NOT NULL CHECK (status IN ('processing', 'completed', 'failed')),
@@ -256,10 +258,35 @@ CREATE TABLE IF NOT EXISTS public.generation_ranks (
 );
 
 -- !!! Выдача грантов на табилцы
--- Пользователи не могут удалять и редакитровать записи в таблицах, только читать и добавлять новые записи
+-- Пользователь может создавать голоса и изменять только собственные записи.
 grant select, insert on public.voices, public.generation_requests, public.generations, public.generation_ranks to app_user, app_admin;
+grant update on public.voices to app_user;
 grant usage, select on all sequences in schema public to app_user, app_admin;
 -- Для пользователя справочники только на чтение
 grant select on public.models to app_user;
 -- Для администратора справочники с полным доступом
 grant select, insert, update, delete on public.models,public.voices, public.generation_requests, public.generations, public.generation_ranks to app_admin;
+
+ALTER TABLE public.voices ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS voices_app_user_select ON public.voices;
+CREATE POLICY voices_app_user_select ON public.voices
+  FOR SELECT TO app_user
+  USING (owner_login = current_setting('request.jwt.claims', true)::jsonb ->> 'login');
+
+DROP POLICY IF EXISTS voices_app_user_insert ON public.voices;
+CREATE POLICY voices_app_user_insert ON public.voices
+  FOR INSERT TO app_user
+  WITH CHECK (owner_login = current_setting('request.jwt.claims', true)::jsonb ->> 'login');
+
+DROP POLICY IF EXISTS voices_app_user_update ON public.voices;
+CREATE POLICY voices_app_user_update ON public.voices
+  FOR UPDATE TO app_user
+  USING (owner_login = current_setting('request.jwt.claims', true)::jsonb ->> 'login')
+  WITH CHECK (owner_login = current_setting('request.jwt.claims', true)::jsonb ->> 'login');
+
+DROP POLICY IF EXISTS voices_app_admin_all ON public.voices;
+CREATE POLICY voices_app_admin_all ON public.voices
+  FOR ALL TO app_admin
+  USING (true)
+  WITH CHECK (true);

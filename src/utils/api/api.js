@@ -22,6 +22,27 @@ export const getToken = () => {
   return localStorage.getItem(tokenLocalStorageKey);
 };
 
+export const getClaims = () => {
+  const token = getToken();
+
+  if (!token) {
+    return null;
+  }
+
+  try {
+    const payload = token.split(".")[1];
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    return JSON.parse(atob(padded));
+  } catch {
+    return null;
+  }
+};
+
+export const getCurrentLogin = () => getClaims()?.login ?? null;
+
+export const isAdmin = () => getClaims()?.isAdmin === true;
+
 export const removeToken = () => {
   localStorage.removeItem(tokenLocalStorageKey);
 };
