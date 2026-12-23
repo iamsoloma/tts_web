@@ -1,8 +1,32 @@
 import { apiAddress, getToken } from "./api.js";
 
 const generationsRoute = apiAddress + "/generations";
+const modelsRoute = apiAddress + "/models";
 const generationFields =
   "id,request_id,model_id,status,inference_call_id,audio_object_key,inference_seconds,audio_duration_seconds,gpu_model,gpu_peak_memory_allocated_bytes,gpu_peak_memory_reserved_bytes,error,created_at,finished_at";
+
+const withModelNames = async (generations) => {
+  const modelIds = [...new Set(generations.map((generation) => generation.model_id).filter(Boolean))];
+
+  if (!modelIds.length) {
+    return generations;
+  }
+
+  const params = new URLSearchParams({ select: "id,name", id: `in.(${modelIds.join(",")})` });
+  const res = await fetch(`${modelsRoute}?${params}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+
+  const models = await res.json();
+  const modelNamesById = new Map(models.map((model) => [model.id, model.name]));
+
+  return generations.map((generation) => ({
+    ...generation,
+    model_name: modelNamesById.get(generation.model_id) ?? null,
+  }));
+};
 
 export const getGenerations = async ({
   page = 1,
@@ -39,7 +63,39 @@ export const getGenerations = async ({
 
   const total = Number(res.headers.get("Content-Range").split("/")[1]);
 
-  return { items: await res.json(), total };
+  return { items: await withModelNames(await res.json()), total };
+};
+
+export const getAllGenerations = async () => {
+  const amount = 1000;
+
+  const fetchBatch = async (page, generations = []) => {
+    const result = await getGenerations({ page, amount });
+    const allGenerations = [...generations, ...result.items];
+
+    if (!result.items.length && allGenerations.length < result.total) {
+      throw new Error("Не удалось загрузить все генерации");
+    }
+
+    if (allGenerations.length < result.total) {
+      return fetchBatch(page + 1, allGenerations);
+    }
+
+    return allGenerations;
+  };
+
+  return fetchBatch(1);
+};
+
+export const getModels = async () => {
+  const params = new URLSearchParams({ select: "id,name", order: "name.asc" });
+  const res = await fetch(`${modelsRoute}?${params}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+
+  return res.json();
 };
 
 export const getGenerationsForRequests = async (requestIds) => {
@@ -85,7 +141,7 @@ export const getGenerationsForRequests = async (requestIds) => {
     return fetchBatch(offset + batch.length);
   };
 
-  return fetchBatch(0);
+  return withModelNames(await fetchBatch(0));
 };
 
 export const getGeneration = async (id) => {
@@ -97,7 +153,7 @@ export const getGeneration = async (id) => {
     throw new Error(await res.text());
   }
 
-  const [generation] = await res.json();
+  const [generation] = await withModelNames(await res.json());
 
   return generation;
 };

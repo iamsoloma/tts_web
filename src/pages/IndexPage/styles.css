@@ -1,6 +1,19 @@
 .main-container .main-table {
-  width: 50%;
+  flex: 1 1 50%;
+  min-width: 0;
   height: 100%;
+}
+
+.rating-sidebar {
+  display: flex;
+  flex: 1 1 50%;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+}
+
+.rating-sidebar h3 {
+  margin-bottom: 12px;
 }
 
 .item-table th.sortable {
@@ -56,6 +69,66 @@
 }
 
 .generation-subtable th {
+  background-color: #e3f6ff;
+}
+
+.generation-subtable .generation-selectable {
+  cursor: pointer;
+}
+
+.generation-subtable .generation-selectable:hover {
+  background-color: #eaf8fd;
+}
+
+.generation-subtable .generation-selectable.selected {
+  background-color: #d3f1fc;
+  outline: 2px solid #42bde8;
+  outline-offset: -2px;
+}
+
+.generation-rank-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.generation-rank-field select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #0003;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.selected-generation-summary,
+.rating-hint {
+  margin: 0 0 12px;
+}
+
+.rating-hint {
+  color: #444;
+  font-size: 0.9rem;
+}
+
+.rating-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.model-ratings-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.model-ratings-table th,
+.model-ratings-table td {
+  padding: 7px 8px;
+  text-align: left;
+  border: 1px solid #0002;
+}
+
+.model-ratings-table th {
   background-color: #e3f6ff;
 }
 
@@ -182,6 +255,16 @@
 }
 
 @media (max-width: 900px) {
+  .main-container {
+    flex-direction: column;
+  }
+
+  .main-container .main-table,
+  .rating-sidebar {
+    flex-basis: auto;
+    width: 100%;
+  }
+
   .modal.generation-modal {
     width: 96vw;
   }

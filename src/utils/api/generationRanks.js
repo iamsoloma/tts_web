@@ -37,6 +37,27 @@ export const getGenerationRanks = async ({
   return { items: await res.json(), total };
 };
 
+export const getAllGenerationRanks = async () => {
+  const amount = 1000;
+
+  const fetchBatch = async (page, generationRanks = []) => {
+    const result = await getGenerationRanks({ page, amount });
+    const allGenerationRanks = [...generationRanks, ...result.items];
+
+    if (!result.items.length && allGenerationRanks.length < result.total) {
+      throw new Error("Не удалось загрузить все оценки генераций");
+    }
+
+    if (allGenerationRanks.length < result.total) {
+      return fetchBatch(page + 1, allGenerationRanks);
+    }
+
+    return allGenerationRanks;
+  };
+
+  return fetchBatch(1);
+};
+
 export const getGenerationRank = async (requestId, generationId) => {
   const params = new URLSearchParams({
     request_id: `eq.${requestId}`,
@@ -96,6 +117,18 @@ export const updateGenerationRank = async (requestId, generationId, generationRa
   }
 };
 
+export const setGenerationRank = async (requestId, generationId, rank) => {
+  const res = await fetch(`${apiAddress}/rpc/set_generation_rank`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify({ p_request_id: requestId, p_generation_id: generationId, p_rank: rank }),
+  });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+};
+
 export const validateGenerationRankData = (generationRank) => {
   const errors = {};
 
@@ -107,12 +140,8 @@ export const validateGenerationRankData = (generationRank) => {
     errors["generation_id"] = ["Генерация должна быть выбрана"];
   }
 
-  if (
-    !Number.isInteger(Number(generationRank.rank)) ||
-    Number(generationRank.rank) < 1 ||
-    Number(generationRank.rank) > 5
-  ) {
-    errors["rank"] = ["Ранг должен быть целым числом от 1 до 5"];
+  if (!Number.isInteger(Number(generationRank.rank)) || Number(generationRank.rank) < 1) {
+    errors["rank"] = ["Место должно быть положительным целым числом"];
   }
 
   return errors;

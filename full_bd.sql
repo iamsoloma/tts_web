@@ -257,10 +257,94 @@ CREATE TABLE IF NOT EXISTS public.generation_ranks (
 	REFERENCES public.generations(request_id, id) ON DELETE CASCADE
 );
 
+ALTER TABLE public.generation_ranks
+  DROP CONSTRAINT IF EXISTS generation_ranks_rank_check;
+ALTER TABLE public.generation_ranks
+  ADD CONSTRAINT generation_ranks_rank_check CHECK (rank >= 1);
+
+CREATE OR REPLACE FUNCTION public.set_generation_rank(
+  p_request_id INTEGER,
+  p_generation_id INTEGER,
+  p_rank SMALLINT
+)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  generation_count INTEGER;
+  current_rank SMALLINT;
+  rank_offset INTEGER;
+BEGIN
+  PERFORM pg_advisory_xact_lock(p_request_id::BIGINT);
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.generation_requests
+    WHERE id = p_request_id
+  ) THEN
+    RAISE EXCEPTION 'Generation request % does not exist', p_request_id;
+  END IF;
+
+  SELECT count(*) INTO generation_count
+  FROM public.generations
+  WHERE request_id = p_request_id;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.generations
+    WHERE request_id = p_request_id AND id = p_generation_id
+  ) THEN
+    RAISE EXCEPTION 'Generation % does not belong to request %', p_generation_id, p_request_id;
+  END IF;
+
+  IF p_rank < 1 OR p_rank > generation_count THEN
+    RAISE EXCEPTION 'Rank must be between 1 and %', generation_count;
+  END IF;
+
+  SELECT rank INTO current_rank
+  FROM public.generation_ranks
+  WHERE request_id = p_request_id AND generation_id = p_generation_id;
+
+  SELECT COALESCE(MAX(rank), 0) + generation_count + 1 INTO rank_offset
+  FROM public.generation_ranks
+  WHERE request_id = p_request_id;
+
+  UPDATE public.generation_ranks
+  SET rank = (rank::INTEGER + rank_offset)::SMALLINT
+  WHERE request_id = p_request_id;
+
+  UPDATE public.generation_ranks
+  SET rank = CASE
+    WHEN current_rank IS NULL THEN rank - rank_offset + CASE WHEN rank - rank_offset >= p_rank THEN 1 ELSE 0 END
+    WHEN p_rank < current_rank THEN rank - rank_offset + CASE
+      WHEN rank - rank_offset >= p_rank AND rank - rank_offset < current_rank THEN 1
+      ELSE 0
+    END
+    WHEN p_rank > current_rank THEN rank - rank_offset - CASE
+      WHEN rank - rank_offset > current_rank AND rank - rank_offset <= p_rank THEN 1
+      ELSE 0
+    END
+    ELSE rank - rank_offset
+  END::SMALLINT
+  WHERE request_id = p_request_id AND generation_id <> p_generation_id;
+
+  IF current_rank IS NULL THEN
+    INSERT INTO public.generation_ranks (request_id, generation_id, rank)
+    VALUES (p_request_id, p_generation_id, p_rank);
+  ELSE
+    UPDATE public.generation_ranks
+    SET rank = p_rank
+    WHERE request_id = p_request_id AND generation_id = p_generation_id;
+  END IF;
+END;
+$$;
+
 -- !!! Выдача грантов на табилцы
 -- Пользователь может создавать голоса и изменять только собственные записи.
 grant select, insert on public.voices, public.generation_requests, public.generations, public.generation_ranks to app_user, app_admin;
 grant update on public.voices to app_user;
+grant update on public.generation_ranks to app_user;
+grant execute on function public.set_generation_rank(INTEGER, INTEGER, SMALLINT) to app_user, app_admin;
 grant usage, select on all sequences in schema public to app_user, app_admin;
 -- Для пользователя справочники только на чтение
 grant select on public.models to app_user;
