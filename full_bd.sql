@@ -203,8 +203,9 @@ CREATE TABLE IF NOT EXISTS public.models (
 );
 
 insert into public.models(name) values 
- ('audio8'), ('zonos3-mini'), ('voxcpm2'), ("omnivoice"), ("voxtream3");
+ ('audio8'), ('zonos3-mini'), ('voxcpm2'), ('omnivoice'), ('voxtream3');
 commit;
+
 
 CREATE TABLE IF NOT EXISTS public.voices (
 	id serial PRIMARY KEY,
@@ -257,10 +258,10 @@ CREATE TABLE IF NOT EXISTS public.generation_ranks (
 	REFERENCES public.generations(request_id, id) ON DELETE CASCADE
 );
 
-ALTER TABLE public.generation_ranks
+/*ALTER TABLE public.generation_ranks
   DROP CONSTRAINT IF EXISTS generation_ranks_rank_check;
 ALTER TABLE public.generation_ranks
-  ADD CONSTRAINT generation_ranks_rank_check CHECK (rank >= 1);
+  ADD CONSTRAINT generation_ranks_rank_check CHECK (rank >= 1);*/
 
 CREATE OR REPLACE FUNCTION public.set_generation_rank(
   p_request_id INTEGER,
