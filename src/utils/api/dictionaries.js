@@ -28,7 +28,9 @@ const dictionaryApi = (table) => {
 // МЕНЯЕМ !
 export const groupsApi = dictionaryApi("groups");
 export const hobbiesApi = dictionaryApi("hobbies");
+export const modelsApi = dictionaryApi("models");
 export const dictionaries = [
   { key: "groups", title: "Группы", api: groupsApi },
   { key: "hobbies", title: "Увлечения", api: hobbiesApi },
+  { key: "models", title: "Модели", api: modelsApi },
 ];

@@ -196,8 +196,18 @@ grant select, insert, update, delete on public.groups, public.hobbies to app_adm
 */
 
 -- !!! 6 Создание своих таблиц по проекту
+
+CREATE TABLE IF NOT EXISTS public.models (
+  id serial primary key,
+  name varchar(64) unique not null
+);
+
+insert into public.models(name) values 
+ ('audio8'), ('zonos3-mini'), ('voxcpm2'), ("omnivoice"), ("voxtream3");
+commit;
+
 CREATE TABLE IF NOT EXISTS public.voices (
-	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	id serial PRIMARY KEY,
 	original_filename TEXT NOT NULL,
 	audio_object_key TEXT NOT NULL UNIQUE,
 	transcript TEXT NOT NULL,
@@ -205,8 +215,8 @@ CREATE TABLE IF NOT EXISTS public.voices (
 );
 
 CREATE TABLE IF NOT EXISTS public.generation_requests (
-	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-	voice_id UUID NOT NULL REFERENCES public.voices(id),
+	id serial PRIMARY KEY,
+	voice_id serial NOT NULL REFERENCES public.voices(id),
 	text TEXT NOT NULL,
 	reference_text TEXT NOT NULL,
 	status TEXT NOT NULL CHECK (status IN ('processing', 'completed', 'failed')),
@@ -216,10 +226,9 @@ CREATE TABLE IF NOT EXISTS public.generation_requests (
 );
 
 CREATE TABLE IF NOT EXISTS public.generations (
-	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-	request_id UUID NOT NULL REFERENCES public.generation_requests(id) ON DELETE CASCADE,
-	model_id TEXT NOT NULL,
-	model_name TEXT NOT NULL,
+	id serial PRIMARY KEY,
+	request_id SERIAL NOT NULL REFERENCES public.generation_requests(id) ON DELETE CASCADE,
+	model_id INTEGER NOT NULL REFERENCES public.models(id),
 	status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'completed', 'failed')),
 	inference_call_id TEXT,
 	audio_object_key TEXT UNIQUE,
@@ -233,11 +242,11 @@ CREATE TABLE IF NOT EXISTS public.generations (
 	finished_at TIMESTAMPTZ,
 	UNIQUE (request_id, model_id),
 	UNIQUE (request_id, id)
-	);
+);
 
 CREATE TABLE IF NOT EXISTS public.generation_ranks (
-	request_id UUID NOT NULL,
-	generation_id UUID NOT NULL,
+	request_id SERIAL NOT NULL REFERENCES public.generation_requests(id) ON DELETE CASCADE,
+	generation_id SERIAL NOT NULL REFERENCES public.generations(id) ON DELETE CASCADE,
 	rank SMALLINT NOT NULL CHECK (rank BETWEEN 1 AND 5),
 	created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 	PRIMARY KEY (request_id, generation_id),
@@ -251,6 +260,6 @@ CREATE TABLE IF NOT EXISTS public.generation_ranks (
 grant select, insert on public.voices, public.generation_requests, public.generations, public.generation_ranks to app_user, app_admin;
 grant usage, select on all sequences in schema public to app_user, app_admin;
 -- Для пользователя справочники только на чтение
---grant select on public.DОП_ТАБЛИЦА1, public.DОП_ТАБЛИЦА2 to app_user; 
+grant select on public.models to app_user;
 -- Для администратора справочники с полным доступом
-grant select, insert, update, delete on public.voices, public.generation_requests, public.generations, public.generation_ranks to app_admin;
+grant select, insert, update, delete on public.models,public.voices, public.generation_requests, public.generations, public.generation_ranks to app_admin;

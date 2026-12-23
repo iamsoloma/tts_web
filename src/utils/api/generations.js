@@ -1,0 +1,138 @@
+import { apiAddress, getToken } from "./api.js";
+
+const generationsRoute = apiAddress + "/generations";
+const generationFields =
+  "id,request_id,model_id,status,inference_call_id,audio_object_key,inference_seconds,audio_duration_seconds,gpu_model,gpu_peak_memory_allocated_bytes,gpu_peak_memory_reserved_bytes,error,created_at,finished_at";
+
+export const getGenerations = async ({
+  page = 1,
+  amount = 10,
+  sort = { field: "id", direction: "asc" },
+  filters = {},
+} = {}) => {
+  const params = new URLSearchParams({
+    select: generationFields,
+    order: `${sort.field}.${sort.direction},id.asc`,
+    limit: amount,
+    offset: (page - 1) * amount,
+  });
+
+  if (filters.request_id) {
+    params.set("request_id", `eq.${filters.request_id}`);
+  }
+
+  if (filters.model_id) {
+    params.set("model_id", `eq.${filters.model_id}`);
+  }
+
+  if (filters.status) {
+    params.set("status", `eq.${filters.status}`);
+  }
+
+  const res = await fetch(`${generationsRoute}?${params}`, {
+    headers: { Authorization: `Bearer ${getToken()}`, Prefer: "count=exact" },
+  });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+
+  const total = Number(res.headers.get("Content-Range").split("/")[1]);
+
+  return { items: await res.json(), total };
+};
+
+export const getGeneration = async (id) => {
+  const params = new URLSearchParams({ id: `eq.${id}`, select: generationFields });
+
+  const res = await fetch(`${generationsRoute}?${params}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+
+  const [generation] = await res.json();
+
+  return generation;
+};
+
+export const deleteGeneration = async (id) => {
+  const res = await fetch(`${generationsRoute}?id=eq.${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+};
+
+const generationPayload = ({
+  request_id,
+  model_id,
+  status,
+  inference_call_id,
+  audio_object_key,
+  inference_seconds,
+  audio_duration_seconds,
+  gpu_model,
+  gpu_peak_memory_allocated_bytes,
+  gpu_peak_memory_reserved_bytes,
+  error,
+  finished_at,
+}) => ({
+  request_id,
+  model_id,
+  status,
+  inference_call_id,
+  audio_object_key,
+  inference_seconds,
+  audio_duration_seconds,
+  gpu_model,
+  gpu_peak_memory_allocated_bytes,
+  gpu_peak_memory_reserved_bytes,
+  error,
+  finished_at,
+});
+
+export const addGeneration = async (generation) => {
+  const res = await fetch(generationsRoute, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify(generationPayload(generation)),
+  });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+};
+
+export const updateGeneration = async (id, generation) => {
+  const res = await fetch(`${generationsRoute}?id=eq.${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify(generationPayload(generation)),
+  });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+};
+
+export const validateGenerationData = (generation) => {
+  const errors = {};
+
+  if (!generation.request_id) {
+    errors["request_id"] = ["Запрос должен быть выбран"];
+  }
+
+  if (!generation.model_id) {
+    errors["model_id"] = ["Модель должна быть выбрана"];
+  }
+
+  if (!["queued", "running", "completed", "failed"].includes(generation.status)) {
+    errors["status"] = ["Недопустимый статус генерации"];
+  }
+
+  return errors;
+};
