@@ -2,6 +2,11 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
+  margin: 6px 0 4px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .label-error {

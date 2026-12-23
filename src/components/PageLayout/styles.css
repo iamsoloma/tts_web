@@ -5,9 +5,11 @@
 }
 
 .main-container {
-  margin: 15px 35px;
+  width: min(1500px, calc(100% - 48px));
+  margin: 18px auto;
   display: flex;
-  gap: 15px;
+  align-items: flex-start;
+  gap: 18px;
   flex: 1;
 }
 

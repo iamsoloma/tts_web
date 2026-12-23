@@ -78,22 +78,44 @@ const LoginPage = () => {
   }
 
   return (
-    <>
-      <div className="login-page">
-        <Card>
-          <div className="caption">Авторизация</div>
-          <Label htmlFor="login" text="Логин" errorText={errors.login} />
-          <input id="login" value={loginState} onChange={(e) => setLoginState(e.target.value)} />
-          <Label htmlFor="password" text="Пароль" errorText={errors.password} />
-          <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <br />
-          <Button onClick={onAuth} disabled={loading}>
-            Войти
-          </Button>
-          {error && <p className="error-message">{error}</p>}
-        </Card>
+    <main className="login-page">
+      <div className="login-brand">
+        <span>Озвучка</span>
       </div>
-    </>
+      <Card>
+        <form
+          className="login-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void onAuth();
+          }}
+        >
+          <div className="caption">
+            <span>Добро пожаловать</span>
+            <small>Войдите в систему для управления генерациями</small>
+          </div>
+          <Label htmlFor="login" text="Логин" errorText={errors.login} />
+          <input
+            id="login"
+            autoComplete="username"
+            value={loginState}
+            onChange={(e) => setLoginState(e.target.value)}
+          />
+          <Label htmlFor="password" text="Пароль" errorText={errors.password} />
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {error && <p className="error-message">{error}</p>}
+          <Button type="primary" disabled={loading}>
+            {loading ? "Вход..." : "Войти"}
+          </Button>
+        </form>
+      </Card>
+    </main>
   );
 };
 

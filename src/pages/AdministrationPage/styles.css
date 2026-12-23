@@ -1,7 +1,25 @@
 .main-container .dict-section {
-  width: 20%;
+  width: 22%;
 }
 
 .main-container .values-section {
-  width: 50%;
+  width: 48%;
+}
+
+.main-container .edit-section {
+  flex: 1;
+  min-width: 260px;
+}
+
+.dict-section .item-table,
+.values-section .item-table {
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .main-container .dict-section,
+  .main-container .values-section,
+  .main-container .edit-section {
+    width: 100%;
+  }
 }

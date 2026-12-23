@@ -1,41 +1,53 @@
 .base-button.primary {
-  background-color: #5ed4ff;
+  background: var(--primary);
+  color: #fff;
 }
 
 .base-button.secondary {
-  background-color: #d1f2fd;
+  background: #fff;
+  color: #344054;
+  border-color: #d8deea;
 }
 
 .base-button.danger {
-  background-color: #dc3545;
+  background: var(--danger);
+  color: #fff;
 }
 
 .base-button.success {
-  background-color: #69ff5e;
+  background: var(--success);
+  color: #fff;
 }
 
 .base-button.warning {
-  background-color: #ffa712;
+  background: #d97706;
+  color: #fff;
 }
 
 .base-button {
-  padding: 5px;
-  border: solid rgba(94, 212, 255, 0);
-  border-radius: 10px;
-  box-shadow: 3px 3px 8px #0003;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
   transition:
-    transform 120ms ease-out,
-    filter 120ms ease-out;
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
 }
 
 .base-button:hover:not(:disabled) {
-  filter: brightness(0.95);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
   transform: translateY(-1px);
 }
 
 .base-button:active:not(:disabled) {
-  filter: brightness(0.9);
-  transform: translateY(1px);
+  box-shadow: none;
+  transform: translateY(0);
 }
 
 .base-button:disabled {

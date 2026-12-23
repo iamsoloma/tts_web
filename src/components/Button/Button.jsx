@@ -12,6 +12,7 @@ const Button = ({ type, children, onClick, disabled }) => {
   return (
     <>
       <button
+        type="submit"
         className={`base-button ${typeSelected}`}
         onClick={() => {
           onClick?.();

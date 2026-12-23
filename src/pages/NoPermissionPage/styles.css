@@ -1,8 +1,22 @@
 .no-permission {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
   flex-direction: column;
+  background: radial-gradient(circle at center, #fff, #eef3fa 70%);
+  text-align: center;
+}
+
+.no-permission h1 {
+  margin: 0;
+  color: #dc2626;
+  font-size: clamp(64px, 12vw, 120px);
+  line-height: 1;
+}
+
+.no-permission h2,
+.no-permission h3 {
+  margin: 12px 20px 0;
 }

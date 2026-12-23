@@ -1,7 +1,7 @@
 import "./styles.css";
 
 const Card = ({ fillColor, children }) => {
-  const defaultFillColor = "#DDDDDDDD";
+  const defaultFillColor = "#ffffff";
 
   return (
     <div className="card" style={{ backgroundColor: fillColor || defaultFillColor }}>

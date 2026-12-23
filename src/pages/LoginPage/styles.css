@@ -1,28 +1,93 @@
 .login-page {
-  width: 100vw;
-  height: 100vh;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.14), transparent 24rem),
+    radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.1), transparent 20rem), #f4f7fb;
+  padding: 24px;
 }
 
-.login-page label {
-  font-size: 16px;
-  margin-top: 3px;
-  margin-bottom: 3px;
+.login-page .card {
+  position: relative;
+  z-index: 1;
+  width: min(420px, 100%);
+  padding: 28px;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.13);
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 18px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.login-brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .login-page .caption {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  font-size: 28px;
-  font-weight: bold;
-  margin: 10px 80px;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 18px;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.login-page .caption small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.login-page label {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.login-page .base-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
 }
 
 .login-page .error-message {
-  color: red;
-  margin: 5px;
+  margin: 4px 0 0;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 9px 10px;
+  font-size: 13px;
 }

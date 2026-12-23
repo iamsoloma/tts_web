@@ -2,7 +2,8 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.71);
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(5px);
 }
 
 .modal {
@@ -18,15 +19,27 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 14px;
 }
 
 .modal-header h3 {
   margin: 0;
+  font-size: 18px;
 }
 
 .modal-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 8px;
   border: 0;
-  background: none;
+  background: #f1f5f9;
+  color: #475569;
   font-size: 22px;
   cursor: pointer;
+}
+
+.modal-close:hover {
+  background: #e2e8f0;
 }
