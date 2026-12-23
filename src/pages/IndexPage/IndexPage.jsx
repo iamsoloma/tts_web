@@ -14,6 +14,18 @@ import CreateGenerationRequest from "./CreateGenerationRequest.jsx";
 import GenerationRequestRow from "./GenerationRequestRow.jsx";
 
 const pageSizes = [10, 20, 50];
+const requestStatuses = [
+  { value: "processing", title: "В обработке" },
+  { value: "completed", title: "Завершён" },
+  { value: "failed", title: "Ошибка" },
+];
+const generationStatuses = [
+  { value: "queued", title: "В очереди" },
+  { value: "running", title: "Выполняется" },
+  { value: "completed", title: "Завершена" },
+  { value: "failed", title: "Ошибка" },
+];
+const emptyStatusFilters = { requestStatus: "", generationStatus: "" };
 
 const columns = [
   { key: "voice_id", title: "Голос" },
@@ -93,20 +105,38 @@ const IndexPage = () => {
   const [selectedRank, setSelectedRank] = useState("");
   const [isSavingRank, setIsSavingRank] = useState(false);
   const [rankSaveError, setRankSaveError] = useState("");
-  const queryKey = [page, amount, sort.field, sort.direction, refreshKey].join(":");
+  const [draftStatusFilters, setDraftStatusFilters] = useState(emptyStatusFilters);
+  const [statusFilters, setStatusFilters] = useState(emptyStatusFilters);
+  const queryKey = [
+    page,
+    amount,
+    sort.field,
+    sort.direction,
+    statusFilters.requestStatus,
+    statusFilters.generationStatus,
+    refreshKey,
+  ].join(":");
 
   useEffect(() => {
     let active = true;
 
     const loadRequestsAndGenerations = async () => {
       try {
-        const data = await getGenerationRequests({ page, amount, sort });
+        const data = await getGenerationRequests({
+          page,
+          amount,
+          sort,
+          filters: { status: statusFilters.requestStatus },
+        });
 
         if (!active) {
           return;
         }
 
-        const generations = await getGenerationsForRequests(data.items.map((request) => request.id));
+        const generations = await getGenerationsForRequests(
+          data.items.map((request) => request.id),
+          { status: statusFilters.generationStatus },
+        );
 
         if (active) {
           const generationsByRequest = generations.reduce((byRequest, generation) => {
@@ -127,7 +157,7 @@ const IndexPage = () => {
     return () => {
       active = false;
     };
-  }, [page, amount, sort, queryKey]);
+  }, [page, amount, sort, statusFilters, queryKey]);
 
   useEffect(() => {
     let active = true;
@@ -213,6 +243,10 @@ const IndexPage = () => {
     setPage(1);
   };
 
+  const setStatusFilter = (field) => (event) => {
+    setDraftStatusFilters((prev) => ({ ...prev, [field]: event.target.value }));
+  };
+
   return (
     <>
       <PageLayout title="Озвучка текста">
@@ -222,6 +256,43 @@ const IndexPage = () => {
               <h3>Список ваших генераций</h3>
               <Button type="success" onClick={() => setIsCreateOpen(true)}>
                 Создать генерацию
+              </Button>
+            </div>
+            <div className="table-filters">
+              <div className="table-inputs">
+                <select
+                  aria-label="Статус запроса"
+                  value={draftStatusFilters.requestStatus}
+                  onChange={setStatusFilter("requestStatus")}
+                >
+                  <option value="">Все статусы запросов</option>
+                  {requestStatuses.map((status) => (
+                    <option key={status.value} value={status.value}>
+                      {status.title}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Статус генерации"
+                  value={draftStatusFilters.generationStatus}
+                  onChange={setStatusFilter("generationStatus")}
+                >
+                  <option value="">Все статусы генераций</option>
+                  {generationStatuses.map((status) => (
+                    <option key={status.value} value={status.value}>
+                      {status.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button
+                type="secondary"
+                onClick={() => {
+                  setStatusFilters(draftStatusFilters);
+                  setPage(1);
+                }}
+              >
+                Применить фильтры
               </Button>
             </div>
             {currentError && <p className="load-error">{currentError}</p>}

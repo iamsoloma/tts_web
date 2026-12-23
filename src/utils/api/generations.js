@@ -98,7 +98,7 @@ export const getModels = async () => {
   return res.json();
 };
 
-export const getGenerationsForRequests = async (requestIds) => {
+export const getGenerationsForRequests = async (requestIds, filters = {}) => {
   if (!requestIds.length) {
     return [];
   }
@@ -110,6 +110,11 @@ export const getGenerationsForRequests = async (requestIds) => {
     order: "request_id.asc,created_at.asc,id.asc",
     limit: amount,
   });
+
+  if (filters.status) {
+    params.set("status", `eq.${filters.status}`);
+  }
+
   const generations = [];
 
   const fetchBatch = async (offset) => {
