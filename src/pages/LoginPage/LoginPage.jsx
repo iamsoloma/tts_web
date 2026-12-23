@@ -92,7 +92,6 @@ const LoginPage = () => {
         >
           <div className="caption">
             <span>Добро пожаловать</span>
-            <small>Войдите в систему для управления генерациями</small>
           </div>
           <Label htmlFor="login" text="Логин" errorText={errors.login} />
           <input
